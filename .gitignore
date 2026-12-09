@@ -1,0 +1,20 @@
+# Gizli ayarlar (şifre içerir, GitHub'a gitmez)
+appsettings.Development.json
+.env
+.env.local
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+
+# Node
+node_modules/
+dist/
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
