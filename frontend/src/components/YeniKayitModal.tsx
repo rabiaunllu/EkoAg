@@ -33,6 +33,7 @@ export function YeniKayitModal({
 
   // Nokta formu
   const [konumId, setKonumId] = useState<number>(konumlar[0]?.KonumID ?? 1);
+  const [yeniKonumModu, setYeniKonumModu] = useState(false);
   const [noktaAdi, setNoktaAdi] = useState("");
   const [kapTuru, setKapTuru] = useState<KapTuru>("İkili İstasyon");
   const [bakimPeriyoduSaat, setBakimPeriyoduSaat] = useState("24");
@@ -74,8 +75,14 @@ export function YeniKayitModal({
         return;
       }
 
+      let hedefKonumId = konumId;
+      if (yeniKonumModu) {
+        const olusanKonum = await konumApi.ekle({ ilce, mahalle, bolgeAdi, acikTarif });
+        hedefKonumId = olusanKonum.KonumID;
+      }
+
       const yeniFidan = await fidanApi.ekle({
-        konumId,
+        konumId: hedefKonumId,
         fidanKodu,
         agacTuru,
         dikimTarihi,
@@ -178,21 +185,40 @@ export function YeniKayitModal({
               </label>
             </>
           ) : (
-            <label className="block text-sm font-semibold text-[#35493D]">
-              Konum
-              <select
-                value={konumId}
-                onChange={(e) => setKonumId(Number(e.target.value))}
-                className={`${fieldClass} mt-2`}
-                required
-              >
-                {konumlar.map((k) => (
-                  <option key={k.KonumID} value={k.KonumID}>
-                    {k.BolgeAdi} ({k.Mahalle}, {k.Ilce})
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-[#35493D]">Konum</span>
+                <button
+                  type="button"
+                  onClick={() => setYeniKonumModu((v) => !v)}
+                  className="text-xs font-semibold text-[#2F7D4F] hover:underline"
+                >
+                  {yeniKonumModu ? "Listeden seç" : "+ Yeni konum gir"}
+                </button>
+              </div>
+              {yeniKonumModu ? (
+                <div className="grid gap-3 rounded-xl border border-[#E2E8E4] bg-[#F7F9F7] p-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="İlçe" value={ilce} onChange={setIlce} placeholder="Maltepe" required />
+                    <Field label="Mahalle" value={mahalle} onChange={setMahalle} placeholder="Başıbüyük" required />
+                  </div>
+                  <Field label="Bölge adı" value={bolgeAdi} onChange={setBolgeAdi} placeholder="Teknoloji Fakültesi Önü" required />
+                </div>
+              ) : (
+                <select
+                  value={konumId}
+                  onChange={(e) => setKonumId(Number(e.target.value))}
+                  className={fieldClass}
+                  required
+                >
+                  {konumlar.map((k) => (
+                    <option key={k.KonumID} value={k.KonumID}>
+                      {k.BolgeAdi} ({k.Mahalle}, {k.Ilce})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           )}
 
           {aktifTip === "nokta" && (
