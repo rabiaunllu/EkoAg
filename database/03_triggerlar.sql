@@ -33,13 +33,82 @@ GO
 GO
 
 -- B-6 (sahip: C) -----------------------------------------------------------
--- TODO: trg_Bakim_SonTarih ON BakimKayitlari AFTER INSERT, UPDATE, DELETE
---   Etkilenen NoktaID ve FidanID'leri (inserted + deleted birleşimi) bul,
---   her biri için SonBakimTarihi = MAX(IslemTarihi), kayıt kalmadıysa NULL.
+CREATE TRIGGER trg_Bakim_SonTarih ON BakimKayitlari
+AFTER INSERT, UPDATE, DELETE AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH EtkilenenNoktalar AS (
+        SELECT NoktaID FROM inserted WHERE NoktaID IS NOT NULL
+        UNION
+        SELECT NoktaID FROM deleted  WHERE NoktaID IS NOT NULL
+    )
+    UPDATE m
+    SET m.SonBakimTarihi = (
+        SELECT MAX(b.IslemTarihi)
+        FROM BakimKayitlari b
+        WHERE b.NoktaID = m.NoktaID
+    )
+    FROM MamaNoktalari m
+    INNER JOIN EtkilenenNoktalar e ON e.NoktaID = m.NoktaID;
+
+    ;WITH EtkilenenFidanlar AS (
+        SELECT FidanID FROM inserted WHERE FidanID IS NOT NULL
+        UNION
+        SELECT FidanID FROM deleted  WHERE FidanID IS NOT NULL
+    )
+    UPDATE f
+    SET f.SonBakimTarihi = (
+        SELECT MAX(b.IslemTarihi)
+        FROM BakimKayitlari b
+        WHERE b.FidanID = f.FidanID
+    )
+    FROM Fidanlar f
+    INNER JOIN EtkilenenFidanlar e ON e.FidanID = f.FidanID;
+END
 GO
 
 -- B-2, M-3, F-4 (sahip: C) -------------------------------------------------
--- TODO: trg_Bakim_Uyum ON BakimKayitlari AFTER INSERT, UPDATE
---   - BakimTurleri.Kategori hedefle uyumlu mu? (Mama-Su -> NoktaID, Fidan -> FidanID)  THROW 50002
---   - Nokta pasif mi (AktifMi = 0) ya da fidan Canlı değil mi?                          THROW 50003
+CREATE TRIGGER trg_Bakim_Uyum ON BakimKayitlari
+AFTER INSERT, UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- B-2: Bakım türü kategorisi hedefle uyumlu olmalı
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN BakimTurleri bt ON bt.BakimTurID = i.BakimTurID
+        WHERE (bt.Kategori = N'Mama-Su' AND i.NoktaID IS NULL)
+           OR (bt.Kategori = N'Fidan'   AND i.FidanID IS NULL)
+    )
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50002, N'Bu bakım türü bu hedefe uygulanamaz.', 1;
+    END
+
+    -- M-3: Pasif noktaya bakım girilemez
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN MamaNoktalari m ON m.NoktaID = i.NoktaID
+        WHERE m.AktifMi = 0
+    )
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50003, N'Pasif noktaya bakım girilemez.', 1;
+    END
+
+    -- F-4: Kurumuş veya sökülmüş fidana bakım girilemez
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN Fidanlar f ON f.FidanID = i.FidanID
+        WHERE f.Durum <> N'Canlı'
+    )
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50003, N'Canlı olmayan fidana bakım girilemez.', 1;
+    END
+END
 GO

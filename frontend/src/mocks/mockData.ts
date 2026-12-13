@@ -73,30 +73,30 @@ export const mockGonulluler: Gonullu[] = [
 export const mockKonumlar: Konum[] = [
   {
     KonumID: 1,
-    Ilce: "Beşiktaş",
-    Mahalle: "Yıldız Kampüsü",
-    BolgeAdi: "Orta Bahçe",
-    AcikTarif: "Ana binanın arkasındaki bahçe, çınar ağaçlarının yanı",
-    Enlem: 41.0512,
-    Boylam: 29.0108,
+    Ilce: "Maltepe",
+    Mahalle: "Başıbüyük (Marmara RTE Külliyesi)",
+    BolgeAdi: "Teknoloji Fakültesi Önü",
+    AcikTarif: "Teknoloji Fakültesi girişindeki yeşil alan",
+    Enlem: 40.9612,
+    Boylam: 29.1534,
   },
   {
     KonumID: 2,
-    Ilce: "Beşiktaş",
-    Mahalle: "Yıldız Kampüsü",
-    BolgeAdi: "Mühendislik Fakültesi Önü",
-    AcikTarif: "Fakülte girişinin sağındaki yeşil alan",
-    Enlem: 41.0524,
-    Boylam: 29.0121,
+    Ilce: "Maltepe",
+    Mahalle: "Başıbüyük (Marmara RTE Külliyesi)",
+    BolgeAdi: "Orta Bahçe",
+    AcikTarif: "Ana yemekhane ve kütüphane arasındaki bahçe",
+    Enlem: 40.9620,
+    Boylam: 29.1542,
   },
   {
     KonumID: 3,
-    Ilce: "Esenler",
-    Mahalle: "Davutpaşa Kampüsü",
+    Ilce: "Kadıköy",
+    Mahalle: "Göztepe (Marmara Kampüsü)",
     BolgeAdi: "Ana Giriş",
-    AcikTarif: "Ana kapının solundaki park alanı",
-    Enlem: 41.0265,
-    Boylam: 28.8897,
+    AcikTarif: "Ana kapı solundaki ağaçlık alan",
+    Enlem: 40.9863,
+    Boylam: 29.0528,
   },
 ];
 
@@ -169,7 +169,7 @@ export const mockFidanlar: Fidan[] = [
   {
     FidanID: 1,
     KonumID: 1,
-    FidanKodu: "FDN-YLDZ-01",
+    FidanKodu: "FDN-MRM-01",
     AgacTuru: "Erguvan",
     DikimTarihi: "2026-03-15",
     SonBakimTarihi: gunOnce(5), // Gecikmiş (periyot 3 gün)
@@ -182,7 +182,7 @@ export const mockFidanlar: Fidan[] = [
   {
     FidanID: 2,
     KonumID: 1,
-    FidanKodu: "FDN-YLDZ-02",
+    FidanKodu: "FDN-MRM-02",
     AgacTuru: "Çınar",
     DikimTarihi: "2026-03-15",
     SonBakimTarihi: gunOnce(1), // Güncel
@@ -195,7 +195,7 @@ export const mockFidanlar: Fidan[] = [
   {
     FidanID: 3,
     KonumID: 3,
-    FidanKodu: "FDN-DVT-01",
+    FidanKodu: "FDN-GZT-01",
     AgacTuru: "Erguvan",
     DikimTarihi: gunOnce(2.5).slice(0, 10), // SonBakimTarihi NULL -> DikimTarihi baz alınır
     SonBakimTarihi: null,
@@ -208,7 +208,7 @@ export const mockFidanlar: Fidan[] = [
   {
     FidanID: 4,
     KonumID: 2,
-    FidanKodu: "FDN-YLDZ-03",
+    FidanKodu: "FDN-MRM-03",
     AgacTuru: "Ihlamur",
     DikimTarihi: "2026-03-10",
     SonBakimTarihi: gunOnce(8),

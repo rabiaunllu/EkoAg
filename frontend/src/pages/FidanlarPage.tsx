@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { BakimHedef } from "../components/BakimModal";
 import { Icon } from "../components/Icon";
 import { PageHeader } from "../components/PageHeader";
@@ -20,6 +21,21 @@ export function FidanlarPage({
   onBakimAc: (hedef: BakimHedef) => void;
   onYeniFidan: () => void;
 }) {
+  const [arama, setArama] = useState("");
+  const [durumFiltre, setDurumFiltre] = useState<string>("Tümü");
+
+  const filtreliFidanlar = fidanlar.filter((f) => {
+    const durumOk = durumFiltre === "Tümü" || f.Durum === durumFiltre;
+    const q = arama.trim().toLowerCase();
+    const aramaOk =
+      !q ||
+      f.FidanKodu.toLowerCase().includes(q) ||
+      f.AgacTuru.toLowerCase().includes(q) ||
+      (f.BolgeAdi ?? "").toLowerCase().includes(q) ||
+      (f.Mahalle ?? "").toLowerCase().includes(q);
+    return durumOk && aramaOk;
+  });
+
   return (
     <>
       <PageHeader
@@ -28,8 +44,33 @@ export function FidanlarPage({
         description="Fidanların sulama ve yaşam durumunu düzenli olarak takip et."
         action={<PrimaryActionButton onClick={onYeniFidan}>Fidan Ekle</PrimaryActionButton>}
       />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          type="text"
+          value={arama}
+          onChange={(e) => setArama(e.target.value)}
+          placeholder="Fidan kodu, ağaç türü veya bölge ara..."
+          className="w-full rounded-xl border border-[#DCE4DF] bg-white px-3.5 py-2 text-sm text-[#17211B] focus:border-[#2F7D4F] focus:outline-none sm:max-w-xs"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {["Tümü", "Canlı", "Kurudu", "Söküldü"].map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setDurumFiltre(d)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                durumFiltre === d
+                  ? "bg-[#2F7D4F] text-white"
+                  : "bg-[#EEF2EF] text-[#4A5A50] hover:bg-[#E1E8E3]"
+              }`}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="grid gap-3 lg:grid-cols-2">
-        {fidanlar.map((f) => {
+        {filtreliFidanlar.map((f) => {
           const hesap = hesaplaFidanDurumu(f);
           const bakimYapilabilir = f.Durum === "Canlı";
           return (
