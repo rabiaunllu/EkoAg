@@ -199,10 +199,10 @@ export function YeniKayitModal({
               {yeniKonumModu ? (
                 <div className="grid gap-3 rounded-xl border border-[#E2E8E4] bg-[#F7F9F7] p-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="İlçe" value={ilce} onChange={setIlce} placeholder="Maltepe" required />
-                    <Field label="Mahalle" value={mahalle} onChange={setMahalle} placeholder="Başıbüyük" required />
+                    <Field label="İlçe" name="ilce" value={ilce} onChange={setIlce} placeholder="Maltepe" required />
+                    <Field label="Mahalle" name="mahalle" value={mahalle} onChange={setMahalle} placeholder="Başıbüyük" required />
                   </div>
-                  <Field label="Bölge adı" value={bolgeAdi} onChange={setBolgeAdi} placeholder="Teknoloji Fakültesi Önü" required />
+                  <Field label="Bölge adı" name="bolgeAdi" value={bolgeAdi} onChange={setBolgeAdi} placeholder="Teknoloji Fakültesi Önü" required />
                 </div>
               ) : (
                 <select
