@@ -1,17 +1,31 @@
--- 11_left_join.sql (sahip: B)  TASLAK: SSMS'te çalıştırıp doğrulayın.
+-- 11_left_join.sql (sahip: B)
+-- Final eşleştirmesi: LEFT JOIN ile hiç bakım görmemiş aktif mama noktalarını listeler.
 USE EkoAgDB;
 GO
 
--- Hiç bakım görmemiş mama noktaları
-SELECT n.NoktaID, n.NoktaAdi, k.BolgeAdi
+-- Hiç bakım görmemiş aktif mama noktaları
+SELECT
+    n.NoktaID,
+    n.NoktaAdi,
+    n.KapTuru,
+    k.Ilce,
+    k.Mahalle,
+    k.BolgeAdi
 FROM MamaNoktalari n
-JOIN Konumlar k ON k.KonumID = n.KonumID
+INNER JOIN Konumlar k ON k.KonumID = n.KonumID
 LEFT JOIN BakimKayitlari b ON b.NoktaID = n.NoktaID
-WHERE b.KayitID IS NULL;
+WHERE n.AktifMi = 1
+  AND b.KayitID IS NULL
+ORDER BY n.NoktaID;
 
--- Hiç nöbet tutmamış gönüllüler
-SELECT g.GonulluID, g.Ad, g.Soyad
+-- Hiç nöbet tutmamış aktif gönüllüler
+SELECT
+    g.GonulluID,
+    g.Ad,
+    g.Soyad
 FROM Gonulluler g
 LEFT JOIN GonulluNobetleri n ON n.GonulluID = g.GonulluID
-WHERE n.NobetID IS NULL;
+WHERE g.AktifMi = 1
+  AND n.NobetID IS NULL
+ORDER BY g.GonulluID;
 GO
