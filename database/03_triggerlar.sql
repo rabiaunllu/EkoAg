@@ -29,6 +29,19 @@ END
 GO
 
 -- N-6 (sahip: A) -----------------------------------------------------------
+CREATE TRIGGER trg_Nobet_PasifGonullu ON GonulluNobetleri
+AFTER INSERT, UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN Gonulluler g ON g.GonulluID = i.GonulluID
+        WHERE g.AktifMi = 0
+    )
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50004, N'Pasif gönüllü nöbet alamaz.', 1;
 -- TODO: pasif gönüllüye (Gonulluler.AktifMi = 0) nöbet yazılamaz, THROW 50004.
 GO
 

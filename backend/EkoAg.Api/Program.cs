@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text;
+using EkoAg.Api.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
@@ -10,11 +11,13 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Dapper için IDbConnection
-builder.Services.AddScoped<IDbConnection>(_ =>
-    new SqlConnection(builder.Configuration.GetConnectionString("DefaultConnection")));
+var connectionString = builder.Configuration.GetConnectionString("EkoAg")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection");
 
-// CORS (Vite: http://localhost:5173)
+builder.Services.AddScoped<IDbConnection>(_ => new SqlConnection(connectionString));
+builder.Services.AddScoped<AuthRepository>();
+builder.Services.AddScoped<NobetRepository>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -23,7 +26,6 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
-// JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "EkoAg_Super_Secret_Dev_Key_2026_32CharsMin!";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -31,7 +33,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidateAudience = true,
+            ValidateAudience = false,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "EkoAg.Api",
@@ -39,6 +41,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
         };
     });
+
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 

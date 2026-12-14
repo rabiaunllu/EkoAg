@@ -61,6 +61,23 @@ INNER JOIN Konumlar k ON k.KonumID = f.KonumID
 WHERE f.Durum = N'Canlı';
 GO
 
--- (sahip: A) TODO: vw_BugunNobetler
---   GonulluNobetleri JOIN Gonulluler JOIN Konumlar, NobetTarihi = bugün.
+-- (sahip: A) vw_BugunNobetler
+CREATE VIEW vw_BugunNobetler AS
+SELECT
+    n.NobetID,
+    n.GonulluID,
+    g.Ad,
+    g.Soyad,
+    g.Telefon,
+    n.KonumID,
+    k.Ilce,
+    k.Mahalle,
+    k.BolgeAdi,
+    n.NobetTarihi,
+    n.BaslangicSaati,
+    n.BitisSaati
+FROM GonulluNobetleri n
+INNER JOIN Gonulluler g ON g.GonulluID = n.GonulluID
+INNER JOIN Konumlar   k ON k.KonumID   = n.KonumID
+WHERE n.NobetTarihi = CAST(SYSDATETIME() AS DATE);
 GO

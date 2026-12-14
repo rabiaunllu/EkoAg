@@ -1,58 +1,16 @@
-# frontend/
+# React + Vite
 
-React + Vite + Tailwind CSS. Tasarım Figma Make ile üretilir (`docs/tasarim/`).
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## Kurulum
+Currently, two official plugins are available:
 
-Figma Make'ten gelen kod varsa onun `package.json` dosyası esas alınır. Sıfırdan başlamak için:
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-```
-cd frontend
-npm create vite@latest . -- --template react
-npm install axios react-router-dom
-```
+## React Compiler
 
-Tailwind kurulumu için güncel adımlar: https://tailwindcss.com/docs/installation
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-```
-npm install
-npm run dev        # http://localhost:5173
-```
+## Expanding the Oxlint configuration
 
-## Ayarlar
-
-`.env.example` dosyasını `.env` olarak kopyala:
-
-```
-VITE_API_URL=http://localhost:5000
-```
-
-(Portu API'nin çalıştığı porta göre ayarla.)
-
-## API bağlantısı
-
-```js
-// src/api.js
-import axios from "axios";
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL });
-
-// Giriş sonrası token'ı her isteğe ekle
-api.interceptors.request.use((cfg) => {
-  const token = localStorage.getItem("token");
-  if (token) cfg.headers.Authorization = `Bearer ${token}`;
-  return cfg;
-});
-```
-
-Gönüllü kimliği **istekte gönderilmez**, API token'dan okur. Hata mesajı API'den `e.response?.data?.mesaj` ile gelir. Tekrar uyarısında (B-7) `onayGerekli: true` gelirse onay sorulup istek `onay: true` ile tekrarlanır.
-
-## Klasörler
-
-```
-src/
-├─ api.js
-├─ components/   (StatusBadge, CareCard, PrimaryActionButton, EmptyState, Toast)
-└─ pages/        (A: Giris, Kayit, Nobetler, Profil | B: AnaSayfa, Noktalar, NoktaDetay | C: Fidanlar, BakimGecmisi)
-```
-
-Ekran dosyaları modül sahibine göre ayrıldığı için PR'larda çakışma çıkmaz.
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
