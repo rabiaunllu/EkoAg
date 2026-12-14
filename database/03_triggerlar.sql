@@ -29,17 +29,19 @@ END
 GO
 
 -- N-6 (sahip: A) -----------------------------------------------------------
--- TODO: pasif gönüllüye (Gonulluler.AktifMi = 0) nöbet yazılamaz, THROW 50004.
-GO
-
--- B-6 (sahip: C) -----------------------------------------------------------
--- TODO: trg_Bakim_SonTarih ON BakimKayitlari AFTER INSERT, UPDATE, DELETE
---   Etkilenen NoktaID ve FidanID'leri (inserted + deleted birleşimi) bul,
---   her biri için SonBakimTarihi = MAX(IslemTarihi), kayıt kalmadıysa NULL.
-GO
-
--- B-2, M-3, F-4 (sahip: C) -------------------------------------------------
--- TODO: trg_Bakim_Uyum ON BakimKayitlari AFTER INSERT, UPDATE
---   - BakimTurleri.Kategori hedefle uyumlu mu? (Mama-Su -> NoktaID, Fidan -> FidanID)  THROW 50002
---   - Nokta pasif mi (AktifMi = 0) ya da fidan Canlı değil mi?                          THROW 50003
+CREATE TRIGGER trg_Nobet_PasifGonullu ON GonulluNobetleri
+AFTER INSERT, UPDATE AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN Gonulluler g ON g.GonulluID = i.GonulluID
+        WHERE g.AktifMi = 0
+    )
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50004, N'Pasif gönüllü nöbet alamaz.', 1;
+    END
+END
 GO

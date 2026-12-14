@@ -1,0 +1,11 @@
+@EkoAg.Api_HostAddress = http://localhost:5229
+
+GET {{EkoAg.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{EkoAg.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
