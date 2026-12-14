@@ -15,6 +15,7 @@ import {
 export function DashboardPage({
   aktifGonullu,
   noktalar,
+  gecikmisNoktalarListesi,
   fidanlar,
   nobetler,
   onBakimAc,
@@ -23,6 +24,7 @@ export function DashboardPage({
 }: {
   aktifGonullu: Gonullu;
   noktalar: MamaNoktasi[];
+  gecikmisNoktalarListesi?: MamaNoktasi[];
   fidanlar: Fidan[];
   nobetler: GonulluNobeti[];
   onBakimAc: (hedef: BakimHedef) => void;
@@ -35,8 +37,9 @@ export function DashboardPage({
   );
   const bugunkuKonumIdler = new Set(bugunkuNobetlerim.map((n) => n.KonumID));
 
-  const gecikmisNoktalar = noktalar
-    .filter((n) => n.AktifMi)
+  const kaynakNoktalar = gecikmisNoktalarListesi ?? noktalar;
+  const gecikmisNoktalar = kaynakNoktalar
+    .filter((n) => n.AktifMi !== false)
     .map((n) => ({
       kind: "nokta" as const,
       veri: n,

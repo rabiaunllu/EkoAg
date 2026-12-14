@@ -19,6 +19,51 @@ public class BakimController : ControllerBase
         _db = db;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Listele(
+        [FromQuery] int? noktaId,
+        [FromQuery] int? fidanId,
+        [FromQuery] int? gonulluId)
+    {
+        const string sql = @"
+            SELECT b.KayitID, b.GonulluID, b.BakimTurID, b.NoktaID, b.FidanID,
+                   b.IslemTarihi, b.Aciklama,
+                   CONCAT(g.Ad, N' ', g.Soyad) AS GonulluAdSoyad,
+                   bt.TurAdi, bt.Kategori,
+                   COALESCE(m.NoktaAdi, CONCAT(f.FidanKodu, N' (', f.AgacTuru, N')')) AS HedefAdi
+            FROM BakimKayitlari b
+            INNER JOIN BakimTurleri bt ON bt.BakimTurID = b.BakimTurID
+            INNER JOIN Gonulluler g ON g.GonulluID = b.GonulluID
+            LEFT JOIN MamaNoktalari m ON m.NoktaID = b.NoktaID
+            LEFT JOIN Fidanlar f ON f.FidanID = b.FidanID
+            WHERE (@NoktaID IS NULL OR b.NoktaID = @NoktaID)
+              AND (@FidanID IS NULL OR b.FidanID = @FidanID)
+              AND (@GonulluID IS NULL OR b.GonulluID = @GonulluID)
+            ORDER BY b.IslemTarihi DESC";
+
+        var liste = await _db.QueryAsync(sql, new
+        {
+            NoktaID = noktaId,
+            FidanID = fidanId,
+            GonulluID = gonulluId
+        });
+
+        return Ok(liste);
+    }
+
+    [HttpGet("turler")]
+    public async Task<IActionResult> Turler([FromQuery] string? kategori)
+    {
+        const string sql = @"
+            SELECT BakimTurID, Kategori, TurAdi
+            FROM BakimTurleri
+            WHERE (@Kategori IS NULL OR Kategori = @Kategori)
+            ORDER BY Kategori, BakimTurID";
+
+        var liste = await _db.QueryAsync(sql, new { Kategori = kategori });
+        return Ok(liste);
+    }
+
     [HttpGet("fidan/{fidanId:int}")]
     public async Task<IActionResult> FidanGecmisi(int fidanId)
     {

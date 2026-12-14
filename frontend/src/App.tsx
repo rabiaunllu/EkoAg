@@ -15,6 +15,7 @@ import { ProfilPage } from "./pages/ProfilPage";
 import {
   USE_MOCK,
   bakimApi,
+  dashboardApi,
   fidanApi,
   kayitliOturumGetir,
   konumApi,
@@ -59,6 +60,7 @@ export default function App() {
 
   const [konumlar, setKonumlar] = useState<Konum[]>([]);
   const [noktalar, setNoktalar] = useState<MamaNoktasi[]>([]);
+  const [gecikmisNoktalar, setGecikmisNoktalar] = useState<MamaNoktasi[]>([]);
   const [fidanlar, setFidanlar] = useState<Fidan[]>([]);
   const [nobetler, setNobetler] = useState<GonulluNobeti[]>([]);
   const [turler, setTurler] = useState<BakimTuru[]>([]);
@@ -83,22 +85,27 @@ export default function App() {
 
   const verileriYukle = useCallback(async () => {
     if (!aktifGonullu) return;
-    try {
-      const [k, n, f, nb, t, b] = await Promise.all([
-        konumApi.listele(),
-        noktaApi.listele(),
-        fidanApi.listele(),
-        nobetApi.listele(),
-        bakimApi.turler(),
-        bakimApi.listele(),
-      ]);
-      setKonumlar(k);
-      setNoktalar(n);
-      setFidanlar(f);
-      setNobetler(nb);
-      setTurler(t);
-      setBakimKayitlari(b);
-    } catch {
+    const sonuclar = await Promise.allSettled([
+      konumApi.listele(),
+      noktaApi.listele(),
+      dashboardApi.gecikmisNoktalar(),
+      fidanApi.listele(),
+      nobetApi.listele(),
+      bakimApi.turler(),
+      bakimApi.listele(),
+    ]);
+
+    const [k, n, gn, f, nb, t, b] = sonuclar;
+    if (k.status === "fulfilled") setKonumlar(k.value);
+    if (n.status === "fulfilled") setNoktalar(n.value);
+    if (gn.status === "fulfilled") setGecikmisNoktalar(gn.value);
+    if (f.status === "fulfilled") setFidanlar(f.value);
+    if (nb.status === "fulfilled") setNobetler(nb.value);
+    if (t.status === "fulfilled") setTurler(t.value);
+    if (b.status === "fulfilled") setBakimKayitlari(b.value);
+
+    const hepsiBasarisiz = sonuclar.every((s) => s.status === "rejected");
+    if (hepsiBasarisiz) {
       notifyError("Veriler yüklenirken bir sorun oluştu.");
     }
   }, [aktifGonullu, notifyError]);
@@ -204,6 +211,7 @@ export default function App() {
             <DashboardPage
               aktifGonullu={aktifGonullu}
               noktalar={noktalar}
+              gecikmisNoktalarListesi={gecikmisNoktalar}
               fidanlar={fidanlar}
               nobetler={nobetler}
               onBakimAc={setBakimHedef}
@@ -216,6 +224,7 @@ export default function App() {
               onOpenDetail={(n) => setDetailNoktaId(n.NoktaID)}
               onBakimAc={setBakimHedef}
               onYeniNokta={() => setYeniKayitTipi("nokta")}
+              onYeniKonum={() => setYeniKayitTipi("konum")}
             />
           ) : activeTab === "Fidanlar" ? (
             <FidanlarPage

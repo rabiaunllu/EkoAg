@@ -32,6 +32,7 @@ import {
   bakimDuzenlenebilirMi,
   bugunIsoTarih,
   filtreleBakimTurleri,
+  hesaplaNoktaDurumu,
   nobetIptalEdilebilirMi,
   saatDakikaSayisi,
   saatlerCakisiyorMu,
@@ -246,6 +247,31 @@ export const konumApi = {
     mockDb.konumlar.push(yeni);
     return yeni;
   },
+
+  async sil(konumId: number): Promise<void> {
+    if (!USE_MOCK) {
+      try {
+        await httpClient.delete(`/konumlar/${konumId}`);
+        return;
+      } catch (e) {
+        return handleAxiosError(e);
+      }
+    }
+    const idx = mockDb.konumlar.findIndex((k) => k.KonumID === konumId);
+    if (idx === -1) throw new ApiError(404, "Konum bulunamadı.");
+
+    const bagliVar =
+      mockDb.noktalar.some((n) => n.KonumID === konumId) ||
+      mockDb.fidanlar.some((f) => f.KonumID === konumId) ||
+      mockDb.nobetler.some((nb) => nb.KonumID === konumId);
+    if (bagliVar) {
+      throw new ApiError(
+        409,
+        "Bu konuma bağlı mama noktası, fidan veya nöbet bulunduğu için silinemez.",
+      );
+    }
+    mockDb.konumlar.splice(idx, 1);
+  },
 };
 
 // --- Mama Noktaları API ---
@@ -261,6 +287,20 @@ export const noktaApi = {
       }
     }
     return mockDb.noktalar.filter((n) => n.AktifMi);
+  },
+
+  async getir(noktaId: number): Promise<MamaNoktasi> {
+    if (!USE_MOCK) {
+      try {
+        const { data } = await httpClient.get<MamaNoktasi>(`/noktalar/${noktaId}`);
+        return data;
+      } catch (e) {
+        return handleAxiosError(e);
+      }
+    }
+    const nokta = mockDb.noktalar.find((n) => n.NoktaID === noktaId);
+    if (!nokta) throw new ApiError(404, "Mama noktası bulunamadı.");
+    return { ...nokta };
   },
 
   async ekle(istek: MamaNoktasiEkleIstegi): Promise<MamaNoktasi> {
@@ -289,6 +329,67 @@ export const noktaApi = {
     };
     mockDb.noktalar.push(yeni);
     return yeni;
+  },
+
+  async pasifeAl(noktaId: number): Promise<void> {
+    if (!USE_MOCK) {
+      try {
+        await httpClient.patch(`/noktalar/${noktaId}/pasif`);
+        return;
+      } catch (e) {
+        return handleAxiosError(e);
+      }
+    }
+    const nokta = mockDb.noktalar.find((n) => n.NoktaID === noktaId);
+    if (!nokta) throw new ApiError(404, "Mama noktası bulunamadı.");
+    nokta.AktifMi = false;
+  },
+
+  async gecmis(noktaId: number): Promise<BakimKaydi[]> {
+    if (!USE_MOCK) {
+      try {
+        const { data } = await httpClient.get<BakimKaydi[]>(`/noktalar/${noktaId}/gecmis`);
+        return data;
+      } catch (e) {
+        return handleAxiosError(e);
+      }
+    }
+    return mockDb.bakimKayitlari
+      .filter((k) => k.NoktaID === noktaId)
+      .sort((a, b) => new Date(b.IslemTarihi).getTime() - new Date(a.IslemTarihi).getTime());
+  },
+};
+
+// --- Dashboard API ---
+
+export const dashboardApi = {
+  async gecikmisNoktalar(): Promise<MamaNoktasi[]> {
+    if (!USE_MOCK) {
+      try {
+        const { data } = await httpClient.get<MamaNoktasi[]>("/dashboard/gecikmis-noktalar");
+        return data;
+      } catch (e) {
+        return handleAxiosError(e);
+      }
+    }
+    return mockDb.noktalar
+      .filter((n) => n.AktifMi)
+      .map((n) => {
+        const hesap = hesaplaNoktaDurumu(n);
+        return {
+          ...n,
+          GecenSaat: Number.isFinite(hesap.gecenSaat) ? hesap.gecenSaat : null,
+          Oran: Number.isFinite(hesap.oran) ? hesap.oran : null,
+          Durum: hesap.durum,
+        };
+      })
+      .filter((n) => n.Durum === "Gecikmiş" || n.Durum === "Hiç bakım yok")
+      .sort((a, b) => {
+        const aNull = a.SonBakimTarihi === null ? 1 : 0;
+        const bNull = b.SonBakimTarihi === null ? 1 : 0;
+        if (aNull !== bNull) return bNull - aNull;
+        return (b.Oran ?? 0) - (a.Oran ?? 0);
+      });
   },
 };
 
@@ -363,7 +464,7 @@ export const bakimApi = {
   async turler(): Promise<BakimTuru[]> {
     if (!USE_MOCK) {
       try {
-        const { data } = await httpClient.get<BakimTuru[]>("/bakim/turler");
+        const { data } = await httpClient.get<BakimTuru[]>("/bakim-turleri");
         return data;
       } catch (e) {
         return handleAxiosError(e);
@@ -557,9 +658,12 @@ export const nobetApi = {
   async listele(): Promise<GonulluNobeti[]> {
     if (!USE_MOCK) {
       try {
-        const { data } = await httpClient.get<GonulluNobeti[]>("/nobet");
+        const { data } = await httpClient.get<GonulluNobeti[]>("/nobetler");
         return data;
       } catch (e) {
+        if (axios.isAxiosError(e) && e.response?.status === 404) {
+          return [];
+        }
         return handleAxiosError(e);
       }
     }
@@ -572,7 +676,7 @@ export const nobetApi = {
     if (!USE_MOCK) {
       try {
         // G-4: Gövdede asla GonulluID gönderilmez.
-        const { data } = await httpClient.post<NobetEkleYaniti>("/nobet", istek);
+        const { data } = await httpClient.post<NobetEkleYaniti>("/nobetler", istek);
         return data;
       } catch (e) {
         return handleAxiosError(e);
@@ -636,7 +740,7 @@ export const nobetApi = {
   async iptal(nobetId: number): Promise<void> {
     if (!USE_MOCK) {
       try {
-        await httpClient.delete(`/nobet/${nobetId}`);
+        await httpClient.delete(`/nobetler/${nobetId}`);
         return;
       } catch (e) {
         return handleAxiosError(e);
