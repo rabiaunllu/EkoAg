@@ -1,5 +1,6 @@
 # Gizli ayarlar (şifre içerir, GitHub'a gitmez)
 appsettings.Development.json
+backend/**/appsettings.Development.json
 .env
 .env.local
 

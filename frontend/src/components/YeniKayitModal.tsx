@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, fidanApi, konumApi, noktaApi } from "../services/api";
 import type { KapTuru, Konum } from "../types/ekoag";
 import { bugunIsoTarih } from "../utils/durumHesapla";
@@ -24,6 +24,10 @@ export function YeniKayitModal({
 }) {
   const [aktifTip, setAktifTip] = useState<KayitTipi>(tip ?? "nokta");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (tip) setAktifTip(tip);
+  }, [tip]);
 
   // Konum formu
   const [ilce, setIlce] = useState("");

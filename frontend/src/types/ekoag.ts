@@ -36,11 +36,14 @@ export interface MamaNoktasi {
   SonBakimTarihi: string | null;
   BakimPeriyoduSaat: number;
   AktifMi: boolean;
-  // View / JOIN ile gelebilen konum alanları
+  // View / JOIN ile gelebilen konum ve durum alanları
   Ilce?: string;
   Mahalle?: string;
   BolgeAdi?: string;
   AcikTarif?: string | null;
+  GecenSaat?: number | null;
+  Oran?: number | null;
+  Durum?: DurumEtiketi;
 }
 
 export interface Fidan {

@@ -44,11 +44,13 @@ export function NoktalarPage({
   onOpenDetail,
   onBakimAc,
   onYeniNokta,
+  onYeniKonum,
 }: {
   noktalar: MamaNoktasi[];
   onOpenDetail: (n: MamaNoktasi) => void;
   onBakimAc: (hedef: BakimHedef) => void;
   onYeniNokta: () => void;
+  onYeniKonum?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [ilce, setIlce] = useState("");
@@ -139,12 +141,18 @@ export function NoktalarPage({
         />
       )}
 
-      <PrimaryActionButton
-        onClick={onYeniNokta}
-        className="fixed bottom-24 right-4 z-20 md:bottom-6 md:right-6"
-      >
-        Nokta Ekle
-      </PrimaryActionButton>
+      <div className="fixed bottom-24 right-4 z-20 flex items-center gap-2 md:bottom-6 md:right-6">
+        {onYeniKonum && (
+          <button
+            type="button"
+            onClick={onYeniKonum}
+            className="min-h-12 rounded-2xl border border-[#DCE3DD] bg-white px-4 text-sm font-semibold text-[#2F7D4F] shadow-sm hover:bg-[#F7F8F5]"
+          >
+            + Konum Ekle
+          </button>
+        )}
+        <PrimaryActionButton onClick={onYeniNokta}>Nokta Ekle</PrimaryActionButton>
+      </div>
     </>
   );
 }

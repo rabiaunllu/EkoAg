@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { PrimaryActionButton } from "../components/PrimaryActionButton";
 import { StatusBadge } from "../components/StatusBadge";
 import { cardClass, fieldClass } from "../components/styles";
-import { ApiError, bakimApi } from "../services/api";
+import { ApiError, bakimApi, noktaApi } from "../services/api";
 import type { BakimKaydi, BakimTuru, Gonullu, MamaNoktasi } from "../types/ekoag";
 import {
   bakimDuzenlenebilirMi,
@@ -54,15 +54,35 @@ export function NoktaDetailPage({
   const [duzenleAciklama, setDuzenleAciklama] = useState("");
   const [silinecekKayit, setSilinecekKayit] = useState<BakimKaydi | null>(null);
 
+  // M-3: Pasife alma onayı
+  const [pasifModalAcik, setPasifModalAcik] = useState(false);
+
   useEffect(() => {
     if (uygunTurler.length > 0 && !uygunTurler.some((t) => t.BakimTurID === seciliTurId)) {
       setSeciliTurId(uygunTurler[0].BakimTurID);
     }
   }, [uygunTurler, seciliTurId]);
 
+  const [detayGecmis, setDetayGecmis] = useState<BakimKaydi[] | null>(null);
+
+  useEffect(() => {
+    let iptal = false;
+    noktaApi
+      .gecmis(nokta.NoktaID)
+      .then((liste) => {
+        if (!iptal) setDetayGecmis(liste);
+      })
+      .catch(() => {
+        if (!iptal) setDetayGecmis(null);
+      });
+    return () => {
+      iptal = true;
+    };
+  }, [nokta.NoktaID, gecmis]);
+
   const noktaGecmisi = useMemo(
-    () => gecmis.filter((k) => k.NoktaID === nokta.NoktaID),
-    [gecmis, nokta.NoktaID],
+    () => detayGecmis ?? gecmis.filter((k) => k.NoktaID === nokta.NoktaID),
+    [detayGecmis, gecmis, nokta.NoktaID],
   );
 
   const bakimKaydet = async (turId: number, onay: boolean) => {
@@ -122,6 +142,21 @@ export function NoktaDetailPage({
     }
   };
 
+  const noktayiPasifeAl = async () => {
+    setLoading(true);
+    try {
+      await noktaApi.pasifeAl(nokta.NoktaID);
+      setPasifModalAcik(false);
+      await onRefresh();
+      onBack();
+      notify(`${nokta.NoktaAdi} pasife alındı.`);
+    } catch (err) {
+      notifyError(err instanceof ApiError ? err.mesaj : "Nokta pasife alınamadı.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
       <button
@@ -143,7 +178,17 @@ export function NoktaDetailPage({
                 {nokta.BolgeAdi ?? ""} · {nokta.Mahalle ?? ""}, {nokta.Ilce ?? ""}
               </p>
             </div>
-            <StatusBadge status={hesap.durum} />
+            <div className="flex items-center gap-2">
+              <StatusBadge status={hesap.durum} />
+              <button
+                type="button"
+                onClick={() => setPasifModalAcik(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#E7C6C6] bg-white/80 px-3 text-xs font-semibold text-[#B52E2E] hover:bg-[#FCEAEA]"
+              >
+                <Icon name="trash" className="size-3.5" />
+                Pasife Al
+              </button>
+            </div>
           </div>
         </div>
 
@@ -322,6 +367,18 @@ export function NoktaDetailPage({
         loading={loading}
         onConfirm={() => void kayitSil()}
         onCancel={() => setSilinecekKayit(null)}
+      />
+
+      <ConfirmModal
+        open={pasifModalAcik}
+        title="Mama noktasını pasife al"
+        message={`"${nokta.NoktaAdi}" noktasını pasife almak istediğinize emin misiniz? Pasif noktalara yeni bakım kaydı girilemez ve gecikmiş listesinde görünmez.`}
+        confirmLabel="Evet, pasife al"
+        cancelLabel="Vazgeç"
+        danger
+        loading={loading}
+        onConfirm={() => void noktayiPasifeAl()}
+        onCancel={() => setPasifModalAcik(false)}
       />
     </>
   );
