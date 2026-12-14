@@ -5,10 +5,35 @@
 USE EkoAgDB;
 GO
 
--- (sahip: B) TODO: vw_GecikmisNoktalar
---   MamaNoktalari JOIN Konumlar, sadece AktifMi = 1.
---   SonBakimTarihi NULL ise Durum = N'Hiç bakım yok' (gecikmiş sayılır).
---   Sütunlar: NoktaID, NoktaAdi, KapTuru, BolgeAdi, Mahalle, Ilce, SonBakimTarihi, GecenSaat, Oran, Durum
+-- (sahip: B) vw_GecikmisNoktalar
+CREATE VIEW vw_GecikmisNoktalar AS
+SELECT
+    m.NoktaID,
+    m.KonumID,
+    m.NoktaAdi,
+    m.KapTuru,
+    k.BolgeAdi,
+    k.Mahalle,
+    k.Ilce,
+    m.SonBakimTarihi,
+    m.BakimPeriyoduSaat,
+    CASE
+        WHEN m.SonBakimTarihi IS NULL THEN CAST(NULL AS DECIMAL(10, 2))
+        ELSE CAST(DATEDIFF(MINUTE, m.SonBakimTarihi, SYSDATETIME()) / 60.0 AS DECIMAL(10, 2))
+    END AS GecenSaat,
+    CASE
+        WHEN m.SonBakimTarihi IS NULL THEN CAST(NULL AS DECIMAL(10, 2))
+        ELSE CAST((DATEDIFF(MINUTE, m.SonBakimTarihi, SYSDATETIME()) / 60.0) / m.BakimPeriyoduSaat AS DECIMAL(10, 2))
+    END AS Oran,
+    CASE
+        WHEN m.SonBakimTarihi IS NULL THEN N'Hiç bakım yok'
+        WHEN (DATEDIFF(MINUTE, m.SonBakimTarihi, SYSDATETIME()) / 60.0) / m.BakimPeriyoduSaat < 0.75 THEN N'Güncel'
+        WHEN (DATEDIFF(MINUTE, m.SonBakimTarihi, SYSDATETIME()) / 60.0) / m.BakimPeriyoduSaat <= 1.0 THEN N'Yaklaşıyor'
+        ELSE N'Gecikmiş'
+    END AS Durum
+FROM MamaNoktalari m
+INNER JOIN Konumlar k ON k.KonumID = m.KonumID
+WHERE m.AktifMi = 1;
 GO
 
 -- (sahip: C) vw_GecikmisFidanlar
