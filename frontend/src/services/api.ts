@@ -64,6 +64,37 @@ export const httpClient = axios.create({
   },
 });
 
+// API geçmişte hem camelCase hem PascalCase alanlarla çalıştı. Sadece veri
+// alanlarını standartlaştırır; token, mesaj ve uyarı gibi sözleşmesi camelCase
+// olan zarf alanlarına dokunmaz.
+const pascalAlanlar: Record<string, string> = {
+  gonulluID: "GonulluID", konumID: "KonumID", noktaID: "NoktaID", fidanID: "FidanID",
+  kayitID: "KayitID", nobetID: "NobetID", bakimTurID: "BakimTurID",
+};
+
+function apiVerisiniNormalizeEt(veri: unknown): unknown {
+  if (Array.isArray(veri)) return veri.map(apiVerisiniNormalizeEt);
+  if (!veri || typeof veri !== "object") return veri;
+  return Object.fromEntries(Object.entries(veri as Record<string, unknown>).map(([anahtar, deger]) => {
+    const standartAnahtar = pascalAlanlar[anahtar] ?? (
+      anahtar !== "token" && anahtar !== "gonullu" && anahtar !== "nobet" &&
+      anahtar !== "mesaj" && anahtar !== "uyari" && anahtar !== "onayGerekli" &&
+      anahtar !== "nobetId" && anahtar !== "kayitId" && anahtar !== "fidanId" &&
+      /^[a-z]/.test(anahtar) ? `${anahtar[0].toUpperCase()}${anahtar.slice(1)}` : anahtar
+    );
+    return [standartAnahtar, apiVerisiniNormalizeEt(deger)];
+  }));
+}
+
+function diziOlustur<T>(veri: unknown): T[] {
+  return Array.isArray(veri) ? veri as T[] : [];
+}
+
+httpClient.interceptors.response.use((yanit) => {
+  yanit.data = apiVerisiniNormalizeEt(yanit.data);
+  return yanit;
+});
+
 // G-4: Kimlik bilgisi yalnızca Authorization: Bearer <token> header'ından gönderilir.
 httpClient.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
@@ -157,7 +188,7 @@ export const authApi = {
       try {
         const { data } = await httpClient.post<AuthYaniti>("/auth/giris", istek);
         oturumKaydet(data.token, data.gonullu);
-        return data;
+        return apiVerisiniNormalizeEt(data) as AuthYaniti;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -180,7 +211,7 @@ export const authApi = {
       try {
         const { data } = await httpClient.post<AuthYaniti>("/auth/kayit", istek);
         oturumKaydet(data.token, data.gonullu);
-        return data;
+        return apiVerisiniNormalizeEt(data) as AuthYaniti;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -218,7 +249,7 @@ export const konumApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<Konum[]>("/konumlar");
-        return data;
+        return diziOlustur<Konum>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -230,16 +261,26 @@ export const konumApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.post<Konum>("/konumlar", istek);
-        return data;
+        return apiVerisiniNormalizeEt(data) as Konum;
       } catch (e) {
         return handleAxiosError(e);
       }
     }
+    const ilce = istek.ilce.trim();
+    const mahalle = istek.mahalle.trim();
+    const bolgeAdi = istek.bolgeAdi.trim();
+    const ayniKonumVar = mockDb.konumlar.some(
+      (k) =>
+        k.Ilce.toLocaleLowerCase("tr-TR") === ilce.toLocaleLowerCase("tr-TR") &&
+        k.Mahalle.toLocaleLowerCase("tr-TR") === mahalle.toLocaleLowerCase("tr-TR") &&
+        k.BolgeAdi.toLocaleLowerCase("tr-TR") === bolgeAdi.toLocaleLowerCase("tr-TR"),
+    );
+    if (ayniKonumVar) throw new ApiError(409, "Bu konum zaten kayıtlı.");
     const yeni: Konum = {
       KonumID: Math.max(0, ...mockDb.konumlar.map((k) => k.KonumID)) + 1,
-      Ilce: istek.ilce.trim(),
-      Mahalle: istek.mahalle.trim(),
-      BolgeAdi: istek.bolgeAdi.trim(),
+      Ilce: ilce,
+      Mahalle: mahalle,
+      BolgeAdi: bolgeAdi,
       AcikTarif: istek.acikTarif?.trim() || null,
       Enlem: istek.enlem ?? null,
       Boylam: istek.boylam ?? null,
@@ -281,7 +322,7 @@ export const noktaApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<MamaNoktasi[]>("/noktalar");
-        return data;
+        return diziOlustur<MamaNoktasi>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -293,7 +334,7 @@ export const noktaApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<MamaNoktasi>(`/noktalar/${noktaId}`);
-        return data;
+        return apiVerisiniNormalizeEt(data) as MamaNoktasi;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -307,17 +348,26 @@ export const noktaApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.post<MamaNoktasi>("/noktalar", istek);
-        return data;
+        return apiVerisiniNormalizeEt(data) as MamaNoktasi;
       } catch (e) {
         return handleAxiosError(e);
       }
     }
     const konum = mockDb.konumlar.find((k) => k.KonumID === istek.konumId);
     if (!konum) throw new ApiError(400, "Geçersiz konum seçimi.");
+    const noktaAdi = istek.noktaAdi.trim();
+    const ayniNoktaVar = mockDb.noktalar.some(
+      (n) =>
+        n.KonumID === istek.konumId &&
+        n.NoktaAdi.toLocaleLowerCase("tr-TR") === noktaAdi.toLocaleLowerCase("tr-TR"),
+    );
+    if (ayniNoktaVar) {
+      throw new ApiError(409, "Bu konumda aynı isimde bir mama noktası zaten kayıtlı.");
+    }
     const yeni: MamaNoktasi = {
       NoktaID: Math.max(0, ...mockDb.noktalar.map((n) => n.NoktaID)) + 1,
       KonumID: konum.KonumID,
-      NoktaAdi: istek.noktaAdi.trim(),
+      NoktaAdi: noktaAdi,
       KapTuru: istek.kapTuru,
       SonBakimTarihi: null,
       BakimPeriyoduSaat: istek.bakimPeriyoduSaat && istek.bakimPeriyoduSaat > 0 ? istek.bakimPeriyoduSaat : 24,
@@ -349,7 +399,7 @@ export const noktaApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<BakimKaydi[]>(`/noktalar/${noktaId}/gecmis`);
-        return data;
+        return diziOlustur<BakimKaydi>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -367,7 +417,7 @@ export const dashboardApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<MamaNoktasi[]>("/dashboard/gecikmis-noktalar");
-        return data;
+        return diziOlustur<MamaNoktasi>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -400,7 +450,7 @@ export const fidanApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<Fidan[]>("/fidanlar");
-        return data;
+        return diziOlustur<Fidan>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -412,7 +462,7 @@ export const fidanApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.post<Fidan>("/fidanlar", istek);
-        return data;
+        return apiVerisiniNormalizeEt(data) as Fidan;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -445,8 +495,8 @@ export const fidanApi = {
   async durumGuncelle(fidanId: number, durum: FidanDurum): Promise<Fidan> {
     if (!USE_MOCK) {
       try {
-        const { data } = await httpClient.put<Fidan>(`/fidanlar/${fidanId}/durum`, { durum });
-        return data;
+        const { data } = await httpClient.patch<Fidan>(`/fidanlar/${fidanId}/durum`, { durum });
+        return apiVerisiniNormalizeEt(data) as Fidan;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -465,7 +515,7 @@ export const bakimApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<BakimTuru[]>("/bakim-turleri");
-        return data;
+        return diziOlustur<BakimTuru>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -477,7 +527,7 @@ export const bakimApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<BakimKaydi[]>("/bakim", { params: filtre });
-        return data;
+        return diziOlustur<BakimKaydi>(data);
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -497,7 +547,7 @@ export const bakimApi = {
       try {
         // G-4: Gövdede asla GonulluID gönderilmez.
         const { data } = await httpClient.post<BakimKaydi>("/bakim", istek);
-        return data;
+        return apiVerisiniNormalizeEt(data) as BakimKaydi;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -601,7 +651,7 @@ export const bakimApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.put<BakimKaydi>(`/bakim/${kayitId}`, istek);
-        return data;
+        return apiVerisiniNormalizeEt(data) as BakimKaydi;
       } catch (e) {
         return handleAxiosError(e);
       }
@@ -659,7 +709,7 @@ export const nobetApi = {
     if (!USE_MOCK) {
       try {
         const { data } = await httpClient.get<GonulluNobeti[]>("/nobetler");
-        return data;
+        return diziOlustur<GonulluNobeti>(data);
       } catch (e) {
         if (axios.isAxiosError(e) && e.response?.status === 404) {
           return [];
@@ -673,11 +723,20 @@ export const nobetApi = {
   },
 
   async ekle(istek: NobetEkleIstegi): Promise<NobetEkleYaniti> {
+    // HTML time alanı HH:mm üretir; .NET TimeSpan bağlayıcısı için sabit
+    // HH:mm:ss gönderilir. Zaten saniye içeren değerleri olduğu gibi korur.
+    const saatApiFormati = (saat: string) => (/^\d{2}:\d{2}$/.test(saat) ? `${saat}:00` : saat);
+    const istekGovdesi = {
+      ...istek,
+      baslangicSaati: saatApiFormati(istek.baslangicSaati),
+      bitisSaati: saatApiFormati(istek.bitisSaati),
+    };
+
     if (!USE_MOCK) {
       try {
         // G-4: Gövdede asla GonulluID gönderilmez.
-        const { data } = await httpClient.post<NobetEkleYaniti>("/nobetler", istek);
-        return data;
+        const { data } = await httpClient.post<NobetEkleYaniti>("/nobetler", istekGovdesi);
+        return apiVerisiniNormalizeEt(data) as NobetEkleYaniti;
       } catch (e) {
         return handleAxiosError(e);
       }

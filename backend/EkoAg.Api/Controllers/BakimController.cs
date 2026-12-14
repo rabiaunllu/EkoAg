@@ -160,7 +160,7 @@ public class BakimController : ControllerBase
         try
         {
             await _db.ExecuteAsync(
-                "UPDATE BakimKayitlari SET BakimTurID = @BakimTurID, Aciklama = @Aciklama WHERE KayitID = @KayitID",
+                "UPDATE BakimKayitlari SET BakimTurID = COALESCE(@BakimTurID, BakimTurID), Aciklama = @Aciklama WHERE KayitID = @KayitID",
                 new { KayitID = id, dto.BakimTurID, dto.Aciklama });
 
             return Ok(new { mesaj = "Bakım kaydı güncellendi." });

@@ -149,7 +149,10 @@ export interface NobetEkleIstegi {
 }
 
 export interface NobetEkleYaniti {
-  nobet: GonulluNobeti;
+  // Mock akış yeni kaydı doğrudan verir; canlı API yalnızca nobetId döndürür.
+  nobet?: GonulluNobeti;
+  nobetId?: number;
+  mesaj?: string;
   uyari?: string;
 }
 

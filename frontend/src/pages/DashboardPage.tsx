@@ -10,6 +10,7 @@ import {
   goreceliZamanFormatla,
   hesaplaFidanDurumu,
   hesaplaNoktaDurumu,
+  tarihAnahtari,
 } from "../utils/durumHesapla";
 
 export function DashboardPage({
@@ -33,7 +34,7 @@ export function DashboardPage({
 }) {
   const bugun = bugunIsoTarih();
   const bugunkuNobetlerim = nobetler.filter(
-    (n) => n.GonulluID === aktifGonullu.GonulluID && n.NobetTarihi === bugun,
+    (n) => n.GonulluID === aktifGonullu.GonulluID && tarihAnahtari(n.NobetTarihi) === bugun,
   );
   const bugunkuKonumIdler = new Set(bugunkuNobetlerim.map((n) => n.KonumID));
 

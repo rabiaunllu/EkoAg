@@ -68,6 +68,11 @@ public class KonumlarController : ControllerBase
         {
             return BadRequest(new { mesaj = "Enlem (-90..90) veya boylam (-180..180) değeri geçersiz." });
         }
+        catch (SqlException ex) when (ex.Number is 2627 or 2601)
+        {
+            // UQ_Konumlar_Ilce_Mahalle_Bolge: aynı ilçe/mahalle/bölge tekrar eklenemez.
+            return Conflict(new { mesaj = "Bu konum zaten kayıtlı." });
+        }
         catch (SqlException ex) when (ex.Number >= 50000)
         {
             return Conflict(new { mesaj = ex.Message });

@@ -7,7 +7,11 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// SQL/Dapper sorgularındaki alan adları ve istemcinin sözleşmesi PascalCase'tir.
+// Varsayılan camelCase dönüşümünü kapatmak, örneğin NoktaID -> noktaID
+// uyuşmazlığını ve birleşme sonrası sessiz veri kayıplarını önler.
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.PropertyNamingPolicy = null);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

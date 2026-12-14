@@ -9,7 +9,7 @@ public class NobetRepository(IDbConnection db)
     public async Task<IEnumerable<NobetListeDto>> GetNobetlerAsync(int? konumId = null, DateTime? tarih = null)
     {
         var sql = """
-            SELECT n.NobetID, n.GonulluID, g.Ad, g.Soyad,
+            SELECT n.NobetID, n.GonulluID, CONCAT(g.Ad, N' ', g.Soyad) AS GonulluAdSoyad,
                    n.KonumID, k.Ilce, k.Mahalle, k.BolgeAdi,
                    n.NobetTarihi, n.BaslangicSaati, n.BitisSaati
             FROM GonulluNobetleri n

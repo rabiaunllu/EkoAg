@@ -14,6 +14,10 @@ public record FidanGuncelleDto(
     string Durum
 );
 
+public record FidanDurumDto(
+    string Durum
+);
+
 public record BakimEkleDto(
     int BakimTurID,
     int? NoktaID,
@@ -23,6 +27,6 @@ public record BakimEkleDto(
 );
 
 public record BakimGuncelleDto(
-    int BakimTurID,
+    int? BakimTurID,
     string? Aciklama
 );

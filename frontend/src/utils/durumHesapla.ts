@@ -24,7 +24,7 @@ export function hesaplaNoktaDurumu(
   nokta: Pick<MamaNoktasi, "SonBakimTarihi" | "BakimPeriyoduSaat">,
   simdi: Date = new Date(),
 ): DurumHesapSonucu {
-  if (!nokta.SonBakimTarihi) {
+  if (!nokta?.SonBakimTarihi) {
     return {
       durum: "Hiç bakım yok",
       oran: Number.POSITIVE_INFINITY,
@@ -34,6 +34,9 @@ export function hesaplaNoktaDurumu(
   }
 
   const sonBakim = new Date(nokta.SonBakimTarihi);
+  if (!Number.isFinite(sonBakim.getTime())) {
+    return { durum: "Hiç bakım yok", oran: Number.POSITIVE_INFINITY, gecenSaat: Number.POSITIVE_INFINITY, hicBakimYok: true };
+  }
   const gecenSaat = Math.max(0, (simdi.getTime() - sonBakim.getTime()) / MS_PER_HOUR);
   const periyot = nokta.BakimPeriyoduSaat > 0 ? nokta.BakimPeriyoduSaat : 24;
   const oran = gecenSaat / periyot;
@@ -55,8 +58,11 @@ export function hesaplaFidanDurumu(
   fidan: Pick<Fidan, "SonBakimTarihi" | "DikimTarihi" | "SulamaPeriyoduGun">,
   simdi: Date = new Date(),
 ): DurumHesapSonucu {
-  const referansStr = fidan.SonBakimTarihi ?? fidan.DikimTarihi;
+  const referansStr = fidan?.SonBakimTarihi ?? fidan?.DikimTarihi;
   const referansTarih = new Date(referansStr);
+  if (!referansStr || !Number.isFinite(referansTarih.getTime())) {
+    return { durum: "Gecikmiş", oran: Number.POSITIVE_INFINITY, gecenSaat: Number.POSITIVE_INFINITY, hicBakimYok: !fidan?.SonBakimTarihi };
+  }
   const gecenSaat = Math.max(0, (simdi.getTime() - referansTarih.getTime()) / MS_PER_HOUR);
   const periyotSaat = (fidan.SulamaPeriyoduGun > 0 ? fidan.SulamaPeriyoduGun : 3) * 24;
   const oran = gecenSaat / periyotSaat;
@@ -122,8 +128,11 @@ export function nobetIptalEdilebilirMi(
   simdi: Date = new Date(),
 ): boolean {
   if (!aktifGonulluId || nobet.GonulluID !== aktifGonulluId) return false;
-  const baslangic = new Date(`${nobet.NobetTarihi}T${nobet.BaslangicSaati}:00`);
-  return baslangic.getTime() > simdi.getTime();
+  const tarih = tarihAnahtari(nobet.NobetTarihi);
+  const saat = typeof nobet.BaslangicSaati === "string" ? nobet.BaslangicSaati.slice(0, 5) : "";
+  if (!tarih || !/^\d{2}:\d{2}$/.test(saat)) return false;
+  const baslangic = new Date(`${tarih}T${saat}:00`);
+  return Number.isFinite(baslangic.getTime()) && baslangic.getTime() > simdi.getTime();
 }
 
 export function goreceliZamanFormatla(
@@ -146,7 +155,8 @@ export function goreceliZamanFormatla(
   return `${farkGun} gün önce`;
 }
 
-export function tarihFormatla(tarihStr: string): string {
+export function tarihFormatla(tarihStr?: string | null): string {
+  if (!tarihStr || !Number.isFinite(new Date(tarihStr).getTime())) return "Tarih bilinmiyor";
   const tarih = new Date(tarihStr);
   return new Intl.DateTimeFormat("tr-TR", {
     day: "numeric",
@@ -155,7 +165,8 @@ export function tarihFormatla(tarihStr: string): string {
   }).format(tarih);
 }
 
-export function tarihSaatFormatla(tarihStr: string): string {
+export function tarihSaatFormatla(tarihStr?: string | null): string {
+  if (!tarihStr || !Number.isFinite(new Date(tarihStr).getTime())) return "Tarih bilinmiyor";
   const tarih = new Date(tarihStr);
   return new Intl.DateTimeFormat("tr-TR", {
     day: "numeric",
@@ -172,11 +183,28 @@ export function bugunIsoTarih(simdi: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-export function saatDakikaSayisi(saat: string): number {
-  const [h, m] = saat.split(":").map(Number);
-  return h * 60 + m;
+/** API ISO tarihlerini ve yerel GG.AA.YYYY metinlerini takvim anahtarına dönüştürür. */
+export function tarihAnahtari(tarih?: string | null): string {
+  const deger = tarih?.trim();
+  if (!deger) return "";
+  const iso = deger.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  const yerel = deger.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if (yerel) return `${yerel[3]}-${yerel[2]}-${yerel[1]}`;
+  const tarihNesnesi = new Date(deger);
+  return Number.isFinite(tarihNesnesi.getTime()) ? bugunIsoTarih(tarihNesnesi) : "";
 }
 
+export function saatDakikaSayisi(saat?: string | null): number {
+  if (!saat || typeof saat !== "string") {
+    return 0;
+  }
+  const [h, m] = saat.trim().split(":").map(Number);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return 0;
+  }
+  return h * 60 + m;
+}
 export function saatlerCakisiyorMu(
   aBaslangic: string,
   aBitis: string,

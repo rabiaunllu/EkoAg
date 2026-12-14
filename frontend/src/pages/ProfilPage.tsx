@@ -33,8 +33,8 @@ export function ProfilPage({
   const [silinecekKayit, setSilinecekKayit] = useState<BakimKaydi | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const benimNobetlerim = nobetler.filter((n) => n.GonulluID === aktifGonullu.GonulluID);
-  const benimBakimlarim = bakimKayitlari.filter((k) => k.GonulluID === aktifGonullu.GonulluID);
+  const benimNobetlerim = (Array.isArray(nobetler) ? nobetler : []).filter((n) => n?.GonulluID === aktifGonullu?.GonulluID);
+  const benimBakimlarim = (Array.isArray(bakimKayitlari) ? bakimKayitlari : []).filter((k) => k?.GonulluID === aktifGonullu?.GonulluID);
 
   const toplamDakika = benimNobetlerim.reduce((acc, n) => {
     const fark = saatDakikaSayisi(n.BitisSaati) - saatDakikaSayisi(n.BaslangicSaati);
@@ -42,8 +42,7 @@ export function ProfilPage({
   }, 0);
   const gonulluSaati = Math.round((toplamDakika / 60) * 10) / 10;
 
-  const basHarfler =
-    `${aktifGonullu.Ad.charAt(0)}${aktifGonullu.Soyad.charAt(0)}`.toUpperCase();
+  const basHarfler = `${aktifGonullu?.Ad?.charAt(0) ?? "?"}${aktifGonullu?.Soyad?.charAt(0) ?? ""}`.toUpperCase();
 
   const nobetIptal = async (nobetId: number) => {
     try {

@@ -19,7 +19,7 @@ export function YeniKayitModal({
   tip: KayitTipi | null;
   konumlar: Konum[];
   onClose: () => void;
-  onCreated: (mesaj: string) => void;
+  onCreated: (mesaj: string) => Promise<void>;
   onError: (mesaj: string) => void;
 }) {
   const [aktifTip, setAktifTip] = useState<KayitTipi>(tip ?? "nokta");
@@ -62,7 +62,7 @@ export function YeniKayitModal({
           acikTarif,
         });
         setKonumId(yeniKonum.KonumID);
-        onCreated(`${yeniKonum.BolgeAdi} konumu eklendi.`);
+        await onCreated(`${yeniKonum.BolgeAdi} konumu eklendi.`);
         onClose();
         return;
       }
@@ -74,7 +74,7 @@ export function YeniKayitModal({
           kapTuru,
           bakimPeriyoduSaat: Number(bakimPeriyoduSaat) || 24,
         });
-        onCreated(`${yeniNokta.NoktaAdi} eklendi.`);
+        await onCreated(`${yeniNokta.NoktaAdi} eklendi.`);
         onClose();
         return;
       }
@@ -92,7 +92,7 @@ export function YeniKayitModal({
         dikimTarihi,
         sulamaPeriyoduGun: Number(sulamaPeriyoduGun) || 3,
       });
-      onCreated(`${yeniFidan.FidanKodu} fidanı eklendi.`);
+      await onCreated(`${yeniFidan.FidanKodu} fidanı eklendi.`);
       onClose();
     } catch (err) {
       onError(err instanceof ApiError ? err.mesaj : "Kayıt eklenemedi.");

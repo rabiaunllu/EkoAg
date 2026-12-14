@@ -3,8 +3,7 @@ namespace EkoAg.Api.Dtos;
 public record NobetListeDto(
     int NobetID,
     int GonulluID,
-    string Ad,
-    string Soyad,
+    string GonulluAdSoyad,
     int KonumID,
     string Ilce,
     string Mahalle,

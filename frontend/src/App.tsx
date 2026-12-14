@@ -287,8 +287,8 @@ export default function App() {
         hedef={bakimHedef}
         turler={turler}
         onClose={() => setBakimHedef(null)}
-        onSuccess={(mesaj) => {
-          void verileriYukle();
+        onSuccess={async (mesaj) => {
+          await verileriYukle();
           notify(mesaj, "success");
         }}
         onError={notifyError}
@@ -298,8 +298,8 @@ export default function App() {
         tip={yeniKayitTipi}
         konumlar={konumlar}
         onClose={() => setYeniKayitTipi(null)}
-        onCreated={(mesaj) => {
-          void verileriYukle();
+        onCreated={async (mesaj) => {
+          await verileriYukle();
           notify(mesaj, "success");
         }}
         onError={notifyError}

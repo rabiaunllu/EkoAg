@@ -134,6 +134,11 @@ public class NoktalarController : ControllerBase
         {
             return BadRequest(new { mesaj = "Geçersiz konum seçimi." });
         }
+        catch (SqlException ex) when (ex.Number is 2627 or 2601)
+        {
+            // UQ_MamaNoktalari_Konum_NoktaAdi: aynı konumda aynı ad tekrar edemez.
+            return Conflict(new { mesaj = "Bu konumda aynı isimde bir mama noktası zaten kayıtlı." });
+        }
         catch (SqlException ex) when (ex.Number >= 50000)
         {
             return Conflict(new { mesaj = ex.Message });

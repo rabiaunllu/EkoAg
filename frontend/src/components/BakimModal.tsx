@@ -21,7 +21,7 @@ export function BakimModal({
   hedef: BakimHedef | null;
   turler: BakimTuru[];
   onClose: () => void;
-  onSuccess: (mesaj: string) => void;
+  onSuccess: (mesaj: string) => Promise<void>;
   onError: (mesaj: string) => void;
 }) {
   // B-2 & B-3: Hedefin kategorisine ve kap türüne göre bakım türlerini filtrele
@@ -70,7 +70,7 @@ export function BakimModal({
         onay,
       });
       setB7OnayMesaji(null);
-      onSuccess(`${baslik} için bakım kaydedildi.`);
+      await onSuccess(`${baslik} için bakım kaydedildi.`);
       onClose();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && err.onayGerekli) {

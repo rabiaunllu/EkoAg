@@ -21,6 +21,15 @@
     cursor: not-allowed;
   }
 
+  /* Chromium'un yerel tarih/saat göstergeleri, bazı sistem ölçeklerinde
+     metin boyutunu devralıp taşabiliyor. Yalnızca bu form alanlarında sabitle. */
+  .date-time-field::-webkit-calendar-picker-indicator {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    cursor: pointer;
+  }
+
   ::selection {
     background: #cfe6d6;
     color: #183025;

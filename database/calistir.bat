@@ -13,7 +13,9 @@ echo EkoAgDB kuruluyor...
 sqlcmd %OPTS% -i 00_olustur.sql              || goto hata
 sqlcmd %OPTS% -d EkoAgDB -i 01_tablolar.sql    || goto hata
 sqlcmd %OPTS% -d EkoAgDB -i 02_alter_v2.sql    || goto hata
+sqlcmd %OPTS% -d EkoAgDB -i 03_konum_unique.sql   || goto hata
 sqlcmd %OPTS% -d EkoAgDB -i 03_triggerlar.sql  || goto hata
+sqlcmd %OPTS% -d EkoAgDB -i 04_mama_noktasi_unique.sql  || goto hata
 sqlcmd %OPTS% -d EkoAgDB -i 04_viewlar.sql     || goto hata
 sqlcmd %OPTS% -d EkoAgDB -i 05_procedurelar.sql || goto hata
 sqlcmd %OPTS% -d EkoAgDB -i 06_seed.sql        || goto hata

@@ -70,7 +70,14 @@ public class FidanlarController : ControllerBase
         try
         {
             var id = await _db.ExecuteScalarAsync<int>(sql, dto);
-            return CreatedAtAction(nameof(Getir), new { id }, new { fidanId = id, mesaj = "Fidan eklendi." });
+            // İstemci, ekleme sonucunda doğrudan Fidan nesnesini kullanır.
+            var fidan = await _db.QueryFirstAsync(@"
+                SELECT f.FidanID, f.KonumID, k.BolgeAdi, k.Mahalle, k.Ilce,
+                       f.FidanKodu, f.AgacTuru, f.DikimTarihi, f.SonBakimTarihi,
+                       f.SulamaPeriyoduGun, f.Durum
+                FROM Fidanlar f INNER JOIN Konumlar k ON k.KonumID = f.KonumID
+                WHERE f.FidanID = @FidanID", new { FidanID = id });
+            return CreatedAtAction(nameof(Getir), new { id }, fidan);
         }
         catch (SqlException ex) when (ex.Number is 2627 or 2601)
         {
@@ -103,5 +110,17 @@ public class FidanlarController : ControllerBase
 
         if (etkilenen == 0) return NotFound(new { mesaj = "Fidan bulunamadı." });
         return Ok(new { mesaj = "Fidan güncellendi." });
+    }
+
+    [Authorize]
+    [HttpPatch("{id:int}/durum")]
+    public async Task<IActionResult> DurumGuncelle(int id, [FromBody] FidanDurumDto dto)
+    {
+        var etkilenen = await _db.ExecuteAsync(
+            "UPDATE Fidanlar SET Durum = @Durum WHERE FidanID = @FidanID",
+            new { FidanID = id, dto.Durum });
+
+        if (etkilenen == 0) return NotFound(new { mesaj = "Fidan bulunamadı." });
+        return await Getir(id);
     }
 }

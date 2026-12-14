@@ -11,6 +11,7 @@ import {
   nobetIptalEdilebilirMi,
   saatDakikaSayisi,
   saatlerCakisiyorMu,
+  tarihAnahtari,
 } from "../utils/durumHesapla";
 
 function haftaGunleriOlustur(baslangic: Date): { tarih: string; etiket: string; bugunMu: boolean }[] {
@@ -69,7 +70,7 @@ export function NobetlerPage({
   const ownOverlap = nobetler.some(
     (n) =>
       n.GonulluID === aktifGonullu.GonulluID &&
-      n.NobetTarihi === form.tarih &&
+      tarihAnahtari(n.NobetTarihi) === form.tarih &&
       saatlerCakisiyorMu(form.baslangic, form.bitis, n.BaslangicSaati, n.BitisSaati),
   );
 
@@ -77,7 +78,7 @@ export function NobetlerPage({
   const otherOverlap = nobetler.some(
     (n) =>
       n.GonulluID !== aktifGonullu.GonulluID &&
-      n.NobetTarihi === form.tarih &&
+      tarihAnahtari(n.NobetTarihi) === form.tarih &&
       n.KonumID === form.konumId &&
       saatlerCakisiyorMu(form.baslangic, form.bitis, n.BaslangicSaati, n.BitisSaati),
   );
@@ -144,7 +145,7 @@ export function NobetlerPage({
             {days.map((d) => (
               <div key={d.tarih} className="min-h-36 rounded-xl bg-[#F8F9F7] p-2">
                 {nobetler
-                  .filter((n) => n.NobetTarihi === d.tarih)
+                  .filter((n) => tarihAnahtari(n.NobetTarihi) === d.tarih)
                   .map((n) => {
                     const benim = n.GonulluID === aktifGonullu.GonulluID;
                     const iptalEdilebilir = nobetIptalEdilebilirMi(n, aktifGonullu.GonulluID);
@@ -239,10 +240,10 @@ export function NobetlerPage({
             {(n4UyariBanner || (otherOverlap && !ownOverlap)) && (
               <div
                 role="status"
-                className="mb-4 flex items-center gap-3 rounded-xl bg-[#FFF1D8] p-4 text-sm font-medium text-[#805614]"
+                className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#FFF1D8] p-3 text-sm font-medium leading-5 text-[#805614]"
               >
-                <Icon name="bell" className="shrink-0" />
-                <span>
+                <Icon name="bell" className="size-5 shrink-0" />
+                <span className="min-w-0 break-words">
                   {n4UyariBanner || "Bu saatte bu bölgede başka bir gönüllü de var"}
                 </span>
               </div>
@@ -252,10 +253,10 @@ export function NobetlerPage({
             {(sunucuHatasi || ownOverlap || saatHatasi || gecmisTarihHatasi) && (
               <div
                 role="alert"
-                className="mb-4 flex items-center gap-3 rounded-xl bg-[#FCEAEA] p-4 text-sm font-medium text-[#A52F2F]"
+                className="mb-4 flex items-start gap-2.5 rounded-xl bg-[#FCEAEA] p-3 text-sm font-medium leading-5 text-[#A52F2F]"
               >
-                <Icon name="clock" className="shrink-0" />
-                <span>
+                <Icon name="clock" className="size-5 shrink-0" />
+                <span className="min-w-0 break-words">
                   {sunucuHatasi ||
                     gecmisTarihHatasi ||
                     saatHatasi ||

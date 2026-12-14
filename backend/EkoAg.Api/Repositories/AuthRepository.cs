@@ -16,10 +16,10 @@ public class AuthRepository(IDbConnection db)
         return await db.QuerySingleAsync<int>(sql, new { dto.Ad, dto.Soyad, dto.Telefon, dto.Eposta, SifreHash = sifreHash });
     }
 
-    public async Task<(int GonulluID, string Ad, string Soyad, string Eposta, string? SifreHash, bool AktifMi)?> GetByEpostaAsync(string eposta)
+    public async Task<(int GonulluID, string Ad, string Soyad, string Telefon, string Eposta, DateTime KayitTarihi, string? SifreHash, bool AktifMi)?> GetByEpostaAsync(string eposta)
     {
-        var sql = "SELECT GonulluID, Ad, Soyad, Eposta, SifreHash, AktifMi FROM Gonulluler WHERE Eposta = @Eposta;";
-        return await db.QueryFirstOrDefaultAsync<(int, string, string, string, string?, bool)>(sql, new { Eposta = eposta });
+        var sql = "SELECT GonulluID, Ad, Soyad, Telefon, Eposta, KayitTarihi, SifreHash, AktifMi FROM Gonulluler WHERE Eposta = @Eposta;";
+        return await db.QueryFirstOrDefaultAsync<(int, string, string, string, string, DateTime, string?, bool)>(sql, new { Eposta = eposta });
     }
 
     public async Task<GonulluProfilDto?> GetProfilAsync(int gonulluId)

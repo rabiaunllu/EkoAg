@@ -24,7 +24,14 @@ public class AuthController(AuthRepository repo, IConfiguration config) : Contro
         {
             var hash = BCrypt.Net.BCrypt.HashPassword(dto.Sifre);
             var id = await repo.KayitOlAsync(dto, hash);
-            return Created("/api/auth/profil", new { gonulluId = id, mesaj = "Kayıt başarılı." });
+            var token = TokenUret(id, dto.Eposta, $"{dto.Ad} {dto.Soyad}");
+            var gonullu = await repo.GetProfilAsync(id);
+            return Created("/api/auth/profil", new
+            {
+                token,
+                gonullu,
+                mesaj = "Kayıt başarılı."
+            });
         }
         catch (SqlException ex) when (ex.Number is 2627 or 2601)
         {
@@ -46,7 +53,16 @@ public class AuthController(AuthRepository repo, IConfiguration config) : Contro
         return Ok(new
         {
             token,
-            gonullu = new { user.Value.GonulluID, user.Value.Ad, user.Value.Soyad, user.Value.Eposta }
+            gonullu = new
+            {
+                user.Value.GonulluID,
+                user.Value.Ad,
+                user.Value.Soyad,
+                user.Value.Telefon,
+                user.Value.Eposta,
+                user.Value.KayitTarihi,
+                user.Value.AktifMi
+            }
         });
     }
 
@@ -70,7 +86,8 @@ public class AuthController(AuthRepository repo, IConfiguration config) : Contro
 
     private string TokenUret(int gonulluId, string eposta, string tamAd)
     {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
+        var jwtKey = config["Jwt:Key"] ?? "EkoAg_Super_Secret_Dev_Key_2026_32CharsMin!";
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var claims = new[]
         {
@@ -80,7 +97,7 @@ public class AuthController(AuthRepository repo, IConfiguration config) : Contro
         };
 
         var token = new JwtSecurityToken(
-            issuer: config["Jwt:Issuer"],
+            issuer: config["Jwt:Issuer"] ?? "EkoAg.Api",
             claims: claims,
             expires: DateTime.UtcNow.AddMinutes(int.Parse(config["Jwt:SureDakika"] ?? "480")),
             signingCredentials: creds);

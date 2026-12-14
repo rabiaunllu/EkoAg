@@ -34,4 +34,21 @@ public class DashboardController : ControllerBase
         var liste = await _db.QueryAsync(sql, new { TumunuGetir = tumunuGetir ? 1 : 0 });
         return Ok(liste);
     }
+
+    // A-6: vw_GecikmisFidanlar view'ından orana göre sıralı gecikmiş fidanlar
+    [HttpGet("gecikmis-fidanlar")]
+    public async Task<IActionResult> GecikmisFidanlar([FromQuery] bool tumunuGetir = false)
+    {
+        const string sql = @"
+            SELECT FidanID, FidanKodu, AgacTuru, DikimTarihi,
+                   KonumID, BolgeAdi, Mahalle, Ilce,
+                   SonBakimTarihi, SulamaPeriyoduGun,
+                   GecenSaat, Oran, Durum
+            FROM vw_GecikmisFidanlar
+            WHERE (@TumunuGetir = 1 OR Durum = N'Gecikmiş')
+            ORDER BY Oran DESC, FidanID DESC";
+
+        var liste = await _db.QueryAsync(sql, new { TumunuGetir = tumunuGetir ? 1 : 0 });
+        return Ok(liste);
+    }
 }

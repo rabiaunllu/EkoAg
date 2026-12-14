@@ -42,7 +42,8 @@ BEGIN
     BEGIN
         ROLLBACK TRANSACTION;
         THROW 50004, N'Pasif gönüllü nöbet alamaz.', 1;
--- TODO: pasif gönüllüye (Gonulluler.AktifMi = 0) nöbet yazılamaz, THROW 50004.
+    END
+END
 GO
 
 -- B-6 (sahip: C) -----------------------------------------------------------

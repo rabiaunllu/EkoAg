@@ -112,7 +112,7 @@ export function AuthPage({ onLogin }: { onLogin: (gonullu: Gonullu) => void }) {
               name="sifre"
               type="password"
               autoComplete={mode === "Giriş" ? "current-password" : "new-password"}
-              placeholder="En az 8 karakter"
+              placeholder="Şifrenizi girin"
               value={sifre}
               onChange={setSifre}
             />

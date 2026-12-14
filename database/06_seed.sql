@@ -8,15 +8,16 @@ USE EkoAgDB;
 GO
 
 -- 1. Gönüllüler (8 gönüllü: 7 aktif, 1 pasif)
-INSERT INTO Gonulluler (Ad, Soyad, Telefon, Eposta, AktifMi) VALUES
- (N'Rabiya', N'Ünlü',     N'0500 000 00 01', N'rabiya@example.com', 1),
- (N'Eymen',  N'Dönmez',   N'0500 000 00 02', N'eymen@example.com',  1),
- (N'Elif',   N'Kıdıl',    N'0500 000 00 03', N'elif@example.com',   1),
- (N'Ayşe',   N'Demir',    N'0500 000 00 04', N'ayse@example.com',   1),
- (N'Mehmet', N'Kaya',     N'0500 000 00 05', N'mehmet@example.com', 1),
- (N'Zeynep', N'Yılmaz',   N'0500 000 00 06', N'zeynep@example.com', 1),
- (N'Kerem',  N'Aydın',    N'0500 000 00 07', N'kerem@example.com',  1),
- (N'Burak',  N'Şahin',    N'0500 000 00 08', N'burak@example.com',  0); -- Pasif gönüllü (G-3, N-6 testi)
+-- Demo giriş şifresi (tüm örnek hesaplar için): EkoAg123!
+INSERT INTO Gonulluler (Ad, Soyad, Telefon, Eposta, AktifMi, SifreHash) VALUES
+ (N'Rabiya', N'Ünlü',     N'0500 000 00 01', N'rabiya@example.com', 1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Eymen',  N'Dönmez',   N'0500 000 00 02', N'eymen@example.com',  1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Elif',   N'Kıdıl',    N'0500 000 00 03', N'elif@example.com',   1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Ayşe',   N'Demir',    N'0500 000 00 04', N'ayse@example.com',   1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Mehmet', N'Kaya',     N'0500 000 00 05', N'mehmet@example.com', 1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Zeynep', N'Yılmaz',   N'0500 000 00 06', N'zeynep@example.com', 1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Kerem',  N'Aydın',    N'0500 000 00 07', N'kerem@example.com',  1, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'),
+ (N'Burak',  N'Şahin',    N'0500 000 00 08', N'burak@example.com',  0, N'$2a$11$XlA9WRSEgNBPZkgCNX39xeM68TPljI42I01MbVso2lHES9HFZDB2q'); -- Pasif gönüllü (G-3, N-6 testi)
 
 -- 2. Konumlar (8 konum: 6 mahalle/park/sokak + 2 kampüs)
 INSERT INTO Konumlar (Ilce, Mahalle, BolgeAdi, AcikTarif) VALUES

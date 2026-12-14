@@ -27,7 +27,7 @@ export function Field({
     <label className="block text-sm font-semibold text-[#35493D]">
       {label}
       <input
-        className={`${fieldClass} mt-2`}
+        className={`${fieldClass} mt-2 ${type === "date" || type === "time" ? "date-time-field" : ""}`}
         name={name}
         type={type}
         autoComplete={autoComplete}
