@@ -15,9 +15,9 @@ INSERT INTO Gonulluler (Ad, Soyad, Telefon, Eposta) VALUES
  (N'Mehmet', N'Kaya',   N'0500 000 00 05', N'mehmet@example.com');
 
 INSERT INTO Konumlar (Ilce, Mahalle, BolgeAdi, AcikTarif) VALUES
- (N'Beşiktaş', N'Yıldız Kampüsü',    N'Orta Bahçe',            N'Ana binanın arkasındaki bahçe, çınar ağaçlarının yanı'),
- (N'Beşiktaş', N'Yıldız Kampüsü',    N'Mühendislik Fakültesi Önü', N'Fakülte girişinin sağındaki yeşil alan'),
- (N'Esenler',  N'Davutpaşa Kampüsü', N'Ana Giriş',             N'Ana kapının solundaki park alanı');
+ (N'Maltepe',  N'Başıbüyük (Marmara RTE Külliyesi)', N'Teknoloji Fakültesi Önü', N'Teknoloji Fakültesi girişindeki yeşil alan'),
+ (N'Maltepe',  N'Başıbüyük (Marmara RTE Külliyesi)', N'Orta Bahçe',             N'Ana yemekhane ve kütüphane arasındaki bahçe'),
+ (N'Kadıköy',  N'Göztepe (Marmara Kampüsü)',         N'Ana Giriş',              N'Ana kapı solundaki ağaçlık alan');
 
 -- Sabit referans tablosu (B-9). Ara rapordaki 6 türe göre düzenleyin.
 INSERT INTO BakimTurleri (Kategori, TurAdi) VALUES
