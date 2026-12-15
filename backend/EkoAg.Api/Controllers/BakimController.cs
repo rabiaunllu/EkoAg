@@ -145,6 +145,10 @@ public class BakimController : ControllerBase
         {
             return Conflict(new { mesaj = ex.Message });
         }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest(new { mesaj = "Gönüllü, bakım türü veya bakım hedefi geçersiz." });
+        }
     }
 
     [Authorize]
@@ -168,6 +172,10 @@ public class BakimController : ControllerBase
         catch (SqlException ex) when (ex.Number >= 50000)
         {
             return Conflict(new { mesaj = ex.Message });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest(new { mesaj = "Bakım türü geçersiz." });
         }
     }
 
@@ -195,26 +203,26 @@ public class BakimController : ControllerBase
     {
         if (noktaId is not null)
         {
-            var nokta = await _db.QueryFirstOrDefaultAsync<(DateTime? SonBakimTarihi, int BakimPeriyoduSaat)>(
-                "SELECT SonBakimTarihi, BakimPeriyoduSaat FROM MamaNoktalari WHERE NoktaID = @NoktaID",
+            var nokta = await _db.QueryFirstOrDefaultAsync<(DateTime? SonBakimTarihi, int BakimPeriyoduSaat, DateTime SunucuSaati)>(
+                "SELECT SonBakimTarihi, BakimPeriyoduSaat, SYSDATETIME() AS SunucuSaati FROM MamaNoktalari WHERE NoktaID = @NoktaID",
                 new { NoktaID = noktaId });
 
             if (nokta.SonBakimTarihi is not null)
             {
-                var gecenSaat = (DateTime.Now - nokta.SonBakimTarihi.Value).TotalHours;
+                var gecenSaat = (nokta.SunucuSaati - nokta.SonBakimTarihi.Value).TotalHours;
                 if (gecenSaat < nokta.BakimPeriyoduSaat / 2.0)
                     return $"Bu nokta {Math.Round(gecenSaat, 1)} saat önce doldurulmuş, yine de kaydedeyim mi?";
             }
         }
         else if (fidanId is not null)
         {
-            var fidan = await _db.QueryFirstOrDefaultAsync<(DateTime? SonBakimTarihi, int SulamaPeriyoduGun)>(
-                "SELECT SonBakimTarihi, SulamaPeriyoduGun FROM Fidanlar WHERE FidanID = @FidanID",
+            var fidan = await _db.QueryFirstOrDefaultAsync<(DateTime? SonBakimTarihi, int SulamaPeriyoduGun, DateTime SunucuSaati)>(
+                "SELECT SonBakimTarihi, SulamaPeriyoduGun, SYSDATETIME() AS SunucuSaati FROM Fidanlar WHERE FidanID = @FidanID",
                 new { FidanID = fidanId });
 
             if (fidan.SonBakimTarihi is not null)
             {
-                var gecenSaat = (DateTime.Now - fidan.SonBakimTarihi.Value).TotalHours;
+                var gecenSaat = (fidan.SunucuSaati - fidan.SonBakimTarihi.Value).TotalHours;
                 if (gecenSaat < (fidan.SulamaPeriyoduGun * 24.0) / 2.0)
                     return $"Bu fidan {Math.Round(gecenSaat, 1)} saat önce sulanmış, yine de kaydedeyim mi?";
             }
@@ -225,8 +233,8 @@ public class BakimController : ControllerBase
 
     private async Task<IActionResult?> KontrolEtSahiplikVeSure(int kayitId, int gonulluId)
     {
-        var kayit = await _db.QueryFirstOrDefaultAsync<(int GonulluID, DateTime IslemTarihi)>(
-            "SELECT GonulluID, IslemTarihi FROM BakimKayitlari WHERE KayitID = @KayitID",
+        var kayit = await _db.QueryFirstOrDefaultAsync<(int GonulluID, DateTime IslemTarihi, DateTime SunucuSaati)>(
+            "SELECT GonulluID, IslemTarihi, SYSDATETIME() AS SunucuSaati FROM BakimKayitlari WHERE KayitID = @KayitID",
             new { KayitID = kayitId });
 
         if (kayit == default)
@@ -235,7 +243,7 @@ public class BakimController : ControllerBase
         if (kayit.GonulluID != gonulluId)
             return StatusCode(403, new { mesaj = "Yalnızca kendi girdiğiniz bakım kaydını düzenleyebilir veya silebilirsiniz." });
 
-        if ((DateTime.Now - kayit.IslemTarihi).TotalHours > 24)
+        if ((kayit.SunucuSaati - kayit.IslemTarihi).TotalHours > 24)
             return StatusCode(403, new { mesaj = "Kayıttan itibaren 24 saat geçtiği için düzenleme veya silme yapılamaz." });
 
         return null;

@@ -11,6 +11,7 @@ namespace EkoAg.Api.Controllers;
 [Route("api/[controller]")]
 public class FidanlarController : ControllerBase
 {
+    private static readonly string[] GecerliDurumlar = ["Canlı", "Kurudu", "Söküldü"];
     private readonly IDbConnection _db;
 
     public FidanlarController(IDbConnection db)
@@ -59,7 +60,17 @@ public class FidanlarController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Ekle([FromBody] FidanOlusturDto dto)
     {
-        if (dto.DikimTarihi.Date > DateTime.Today)
+        if (string.IsNullOrWhiteSpace(dto.FidanKodu) || string.IsNullOrWhiteSpace(dto.AgacTuru))
+            return BadRequest(new { mesaj = "Fidan kodu ve ağaç türü zorunludur." });
+
+        if (dto.SulamaPeriyoduGun <= 0)
+            return BadRequest(new { mesaj = "Sulama periyodu 0'dan büyük olmalıdır." });
+
+        if (dto.DikimTarihi == default)
+            return BadRequest(new { mesaj = "Dikim tarihi zorunludur." });
+
+        var sunucuBugun = await _db.ExecuteScalarAsync<DateTime>("SELECT CAST(SYSDATETIME() AS DATE)");
+        if (dto.DikimTarihi.Date > sunucuBugun.Date)
             return BadRequest(new { mesaj = "Dikim tarihi gelecekte olamaz." });
 
         const string sql = @"
@@ -69,7 +80,14 @@ public class FidanlarController : ControllerBase
 
         try
         {
-            var id = await _db.ExecuteScalarAsync<int>(sql, dto);
+            var id = await _db.ExecuteScalarAsync<int>(sql, new
+            {
+                dto.KonumID,
+                FidanKodu = dto.FidanKodu.Trim(),
+                AgacTuru = dto.AgacTuru.Trim(),
+                dto.DikimTarihi,
+                dto.SulamaPeriyoduGun
+            });
             // İstemci, ekleme sonucunda doğrudan Fidan nesnesini kullanır.
             var fidan = await _db.QueryFirstAsync(@"
                 SELECT f.FidanID, f.KonumID, k.BolgeAdi, k.Mahalle, k.Ilce,
@@ -83,6 +101,10 @@ public class FidanlarController : ControllerBase
         {
             return Conflict(new { mesaj = "Bu fidan kodu zaten kayıtlı." });
         }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest(new { mesaj = "Konum, dikim tarihi veya fidan bilgileri geçersiz." });
+        }
         catch (SqlException ex) when (ex.Number >= 50000)
         {
             return Conflict(new { mesaj = ex.Message });
@@ -93,6 +115,13 @@ public class FidanlarController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Guncelle(int id, [FromBody] FidanGuncelleDto dto)
     {
+        if (string.IsNullOrWhiteSpace(dto.AgacTuru))
+            return BadRequest(new { mesaj = "Ağaç türü zorunludur." });
+        if (dto.SulamaPeriyoduGun <= 0)
+            return BadRequest(new { mesaj = "Sulama periyodu 0'dan büyük olmalıdır." });
+        if (string.IsNullOrWhiteSpace(dto.Durum) || !GecerliDurumlar.Contains(dto.Durum))
+            return BadRequest(new { mesaj = "Fidan durumu Canlı, Kurudu veya Söküldü olmalıdır." });
+
         const string sql = @"
             UPDATE Fidanlar
             SET AgacTuru = @AgacTuru,
@@ -100,25 +129,43 @@ public class FidanlarController : ControllerBase
                 Durum = @Durum
             WHERE FidanID = @FidanID";
 
-        var etkilenen = await _db.ExecuteAsync(sql, new
+        try
         {
-            FidanID = id,
-            dto.AgacTuru,
-            dto.SulamaPeriyoduGun,
-            dto.Durum
-        });
+            var etkilenen = await _db.ExecuteAsync(sql, new
+            {
+                FidanID = id,
+                AgacTuru = dto.AgacTuru.Trim(),
+                dto.SulamaPeriyoduGun,
+                dto.Durum
+            });
 
-        if (etkilenen == 0) return NotFound(new { mesaj = "Fidan bulunamadı." });
-        return Ok(new { mesaj = "Fidan güncellendi." });
+            if (etkilenen == 0) return NotFound(new { mesaj = "Fidan bulunamadı." });
+            return Ok(new { mesaj = "Fidan güncellendi." });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest(new { mesaj = "Fidan alanlarından biri veri tabanı kurallarına uymuyor." });
+        }
     }
 
     [Authorize]
     [HttpPatch("{id:int}/durum")]
     public async Task<IActionResult> DurumGuncelle(int id, [FromBody] FidanDurumDto dto)
     {
-        var etkilenen = await _db.ExecuteAsync(
-            "UPDATE Fidanlar SET Durum = @Durum WHERE FidanID = @FidanID",
-            new { FidanID = id, dto.Durum });
+        if (string.IsNullOrWhiteSpace(dto.Durum) || !GecerliDurumlar.Contains(dto.Durum))
+            return BadRequest(new { mesaj = "Fidan durumu Canlı, Kurudu veya Söküldü olmalıdır." });
+
+        int etkilenen;
+        try
+        {
+            etkilenen = await _db.ExecuteAsync(
+                "UPDATE Fidanlar SET Durum = @Durum WHERE FidanID = @FidanID",
+                new { FidanID = id, dto.Durum });
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            return BadRequest(new { mesaj = "Fidan durumu veri tabanı kurallarına uymuyor." });
+        }
 
         if (etkilenen == 0) return NotFound(new { mesaj = "Fidan bulunamadı." });
         return await Getir(id);

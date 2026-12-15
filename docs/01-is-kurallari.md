@@ -46,9 +46,11 @@ Tek rol: **gönüllü**. Yönetici yok. Kurallar veritabanı kısıtları ve tri
 | Kod | Kural | Nerede | Sahip |
 |---|---|---|---|
 | K-1 | Her nokta ve fidan tam bir konuma bağlı. İçinde nokta, fidan veya nöbet olan konum silinemez | FK NOT NULL, NO ACTION | B |
+| K-2 | Aynı ilçe, mahalle ve bölge adıyla ikinci bir konum açılamaz | UNIQUE (Ilce, Mahalle, BolgeAdi) | B |
 | M-1 | KapTuru yalnızca Mama Kabı, Su Kabı, İkili İstasyon | CHECK | B |
 | M-2 | BakimPeriyoduSaat > 0, varsayılan 24 | CHECK + DEFAULT | B |
 | M-3 | Nokta silinmez, pasife alınır (AktifMi = 0). Pasif noktaya bakım girilemez, gecikmiş listesine girmez | API + Trigger (50003) | B |
+| M-4 | Aynı konumda aynı ada sahip ikinci bir mama noktası açılamaz | UNIQUE (KonumID, NoktaAdi) | B |
 | F-1 | FidanKodu tekil | UNIQUE | C |
 | F-2 | DikimTarihi gelecekte olamaz | CHECK | C |
 | F-3 | SulamaPeriyoduGun > 0, varsayılan 3 | CHECK + DEFAULT | C |

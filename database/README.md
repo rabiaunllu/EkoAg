@@ -9,16 +9,18 @@ Veritabanının **tek doğru kaynağı** bu klasördeki SQL dosyalarıdır. SSMS
 | `00_olustur.sql` | Veritabanını sıfırdan kurar | A |
 | `01_tablolar.sql` | Ara rapordaki 7 tablo | A |
 | `02_alter_v2.sql` | Ara rapor ALTER'ları + v2 sütunları, indexler | A |
-| `03_triggerlar.sql` | N-3 hazır, diğerleri TODO | A / C |
-| `04_viewlar.sql` | Gecikmiş nokta/fidan, bugünkü nöbetler (TODO) | B / C / A |
-| `05_procedurelar.sql` | `sp_BakimKaydiEkle` (TODO) | C |
+| `03_konum_unique.sql` | K-2: ilçe, mahalle ve bölge için tekillik | B |
+| `03_triggerlar.sql` | Nöbet kuralları, bakım uyumu ve son bakım tarihi trigger'ları | A / C |
+| `04_mama_noktasi_unique.sql` | M-4: aynı konumda nokta adı tekilliği | B |
+| `04_viewlar.sql` | Gecikmiş nokta/fidan ve bugünkü nöbet view'ları | A / B / C |
+| `05_procedurelar.sql` | `sp_BakimKaydiEkle` | C |
 | `06_seed.sql` | Örnek veri (tarihler bugüne göre) | C |
 | `sorgular/` | Final için GROUP BY, LEFT JOIN, alt sorgu, transaction, JOIN | A, B, C |
 
 ## Kurulum
 
 1. SQL Server (Developer veya Express) ve SSMS kur.
-2. `calistir.bat` dosyasını çalıştır. Windows kimlik doğrulaması kullanmıyorsan dosyanın içindeki `AUTH` satırını değiştir.
+2. `calistir.bat` (Windows) veya `SA_PASSWORD='Sifre123!' ./calistir.sh` (Mac/Linux) komutunu çalıştır. Windows kimlik doğrulaması kullanmıyorsan dosyanın içindeki `AUTH` satırını değiştir.
 3. SSMS'te `localhost`'a bağlan, `EkoAgDB` altında 7 tabloyu görmelisin.
 4. API açıksa yeniden başlat (veritabanı yeniden kurulunca bağlantılar kopar).
 
